@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { MedicineCabinetCard } from "@/components/medicines/MedicineCabinetCard";
 import { SkeletonMedicines } from "@/components/shared/SkeletonCard";
 import { Button } from "@/components/ui/button";
 import { Plus, Pill, MoreHorizontal, Loader2, CheckCircle2, Clock, Trash2, AlertCircle, PackagePlus, AlertTriangle } from "lucide-react";
@@ -465,7 +466,7 @@ export default function Medicines() {
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {medicines?.length === 0 ? (
           <div className="text-center py-12 bg-muted/30 rounded-xl border border-dashed border-border">
             <p className="text-sm text-muted-foreground">No medicines added yet.</p>
@@ -473,79 +474,26 @@ export default function Medicines() {
           </div>
         ) : (
           medicines?.map((med) => {
-            const medDoses = doses?.filter(d => d.medicine_id === med.id) || [];
-            const takenCount = medDoses.filter(d => d.status === 'taken').length;
+            const medDoses = doses?.filter((d) => d.medicine_id === med.id) || [];
+            const takenCount = medDoses.filter((d) => d.status === "taken").length;
             const totalCount = medDoses.length;
 
             return (
-              <div key={med.id} className="card-medical flex items-center gap-4 hover:border-primary/30 transition-colors group">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                  <Pill className="h-5 w-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm uppercase tracking-wide">{med.name}</span>
-                    <span className="caption">· {med.dosage}</span>
-                  </div>
-                  <p className="caption font-medium text-foreground/80 mt-0.5">
-                    {med.members?.name} · {med.instructions}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 mt-2">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">
-                      <Clock className="h-3 w-3" />
-                      {med.timings?.join(", ")}
-                    </div>
-                    <MedicineStockBadge medicineId={med.id} />
-                  </div>
-                </div>
-
-                <div className="text-right hidden sm:block mr-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Today:</span>
-                    <span className={`text-xs font-bold ${takenCount === totalCount && totalCount > 0 ? 'text-success' : 'text-primary'}`}>
-                      {takenCount}/{totalCount} TAKEN
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-24 bg-muted rounded-full mt-1 overflow-hidden">
-                    <div
-                      className="h-full bg-primary transition-all duration-500"
-                      style={{ width: `${totalCount > 0 ? (takenCount / totalCount) * 100 : 0}%` }}
-                    />
-                  </div>
-                </div>
-
-                {isAdmin && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground shrink-0">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        className="gap-2 cursor-pointer font-bold text-primary focus:text-primary"
-                        onClick={() => {
-                          setRefillTarget(med);
-                          setRefillCount(30);
-                        }}
-                      >
-                        <PackagePlus className="h-4 w-4" />
-                        Refill Bottle
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive gap-2 cursor-pointer font-bold"
-                        onClick={() => {
-                          setDeleteId(med.id);
-                          setDeleteName(med.name);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Remove Medicine
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
+              <MedicineCabinetCard
+                key={med.id}
+                medicine={med}
+                dosesTakenToday={takenCount}
+                totalDosesToday={totalCount}
+                isAdmin={isAdmin}
+                onRefill={(targetMed) => {
+                  setRefillTarget(targetMed);
+                  setRefillCount(30);
+                }}
+                onDelete={(id, name) => {
+                  setDeleteId(id);
+                  setDeleteName(name);
+                }}
+              />
             );
           })
         )}

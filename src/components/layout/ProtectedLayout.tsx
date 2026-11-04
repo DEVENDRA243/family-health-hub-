@@ -6,6 +6,7 @@ import { useFamilyInfo } from "@/hooks/use-health-data";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import { MobileStickyBar } from "@/components/layout/MobileStickyBar";
+import { DynamicCareIsland } from "@/components/layout/DynamicCareIsland";
 
 export function ProtectedLayout() {
   const { user, loading: authLoading } = useAuth();
@@ -47,6 +48,7 @@ export function ProtectedLayout() {
             <Outlet />
           </main>
           <MobileStickyBar />
+          <DynamicCareIsland />
         </div>
       </div>
     </SidebarProvider>

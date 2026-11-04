@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { BiomarkerRangeHUD } from "@/components/reports/BiomarkerRangeHUD";
 import { 
   Plus, 
   Search, 
@@ -682,6 +683,10 @@ export default function Reports() {
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6 bg-background">
             {selectedSummaryReport && summaries[selectedSummaryReport.id] && (
               <div className="pb-4">
+                <BiomarkerRangeHUD
+                  summaryText={summaries[selectedSummaryReport.id]}
+                  reportTitle={selectedSummaryReport.title}
+                />
                 {formatSummary(summaries[selectedSummaryReport.id])}
               </div>
             )}

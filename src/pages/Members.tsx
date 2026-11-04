@@ -1,4 +1,5 @@
 import { AvatarWithFallback } from "@/components/shared/AvatarWithFallback";
+import { CareCircleGalaxy } from "@/components/members/CareCircleGalaxy";
 import { SkeletonMembers } from "@/components/shared/SkeletonCard";
 import { Button } from "@/components/ui/button";
 import { Plus, MoreHorizontal, Loader2, Trash2, Mail, Copy, CheckCircle2, Clock, AlertCircle } from "lucide-react";
@@ -46,6 +47,7 @@ export default function Members() {
 
   const isAdmin = familyInfo?.created_by === user?.id;
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -269,13 +271,21 @@ export default function Members() {
         )}
       </div>
 
+            {/* CARE CIRCLE GALAXY ORBIT */}
+      <CareCircleGalaxy
+        members={members || []}
+        familyName={familyInfo?.name || "Family Hub"}
+        selectedMemberId={selectedMemberId}
+        onSelectMember={setSelectedMemberId}
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
         {members?.length === 0 ? (
           <div className="col-span-full text-center py-12 bg-muted/30 rounded-xl border-2 border-dashed border-border">
             <p className="text-sm text-muted-foreground font-medium">No family members added yet.</p>
           </div>
         ) : (
-          members?.map((member) => {
+          (selectedMemberId ? members?.filter((m) => m.id === selectedMemberId) : members)?.map((member) => {
             const isHead = member.user_id === familyInfo?.created_by;
             const isMe = member.user_id === user?.id;
 

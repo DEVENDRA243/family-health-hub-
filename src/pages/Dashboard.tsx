@@ -1,4 +1,6 @@
-import { DaySummaryStats } from "@/components/dashboard/DaySummaryStats";
+import { useState } from "react";
+import { BiometricHealthHUD } from "@/components/dashboard/BiometricHealthHUD";
+import { ScheduleTimeScrubber, TimeSlot } from "@/components/dashboard/ScheduleTimeScrubber";
 import { DoseCard } from "@/components/dashboard/DoseCard";
 import { CheckupCard } from "@/components/dashboard/CheckupCard";
 import { SmartPillScanner } from "@/components/dashboard/SmartPillScanner";
@@ -18,6 +20,8 @@ import HowItWorks, { Step } from "@/components/ui/how-it-works";
 export default function Dashboard() {
   const todayDate = format(new Date(), "yyyy-MM-dd");
   const todayFormatted = format(new Date(), "EEEE, MMMM d, yyyy");
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot>("all");
+  const [sampleDoseStatus, setSampleDoseStatus] = useState<"pending" | "taken" | "missed">("pending");
 
   const { data: medicines } = useMedicines();
   const lowStockList = useLowStockMedicines(medicines);
@@ -126,6 +130,21 @@ export default function Dashboard() {
     return order[a.status as keyof typeof order] - order[b.status as keyof typeof order];
   });
 
+  const filteredSchedules = selectedTimeSlot === "all"
+    ? sortedSchedules
+    : sortedSchedules.filter((dose) => {
+        let t = parse(dose.scheduled_time, "hh:mm a", new Date());
+        if (isNaN(t.getTime())) {
+          t = parse(dose.scheduled_time, "h:mm a", new Date());
+        }
+        if (isNaN(t.getTime())) return true;
+        const hour = t.getHours();
+        if (selectedTimeSlot === "morning") return hour >= 5 && hour < 12;
+        if (selectedTimeSlot === "afternoon") return hour >= 12 && hour < 17;
+        if (selectedTimeSlot === "evening") return hour >= 17 || hour < 5;
+        return true;
+      });
+
   const stats = {
     total: processedDoses.length + todayCheckups.length,
     taken: processedDoses.filter((s) => s.status === "taken").length + todayCheckups.filter(c => c.status === 'completed').length,
@@ -226,21 +245,16 @@ export default function Dashboard() {
           </Dialog>
         </div>
 
-        {/* HEAD'S STATUS SUMMARY */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="card-medical bg-success/10 border-success/20 p-3 text-center">
-            <p className="text-[10px] font-bold text-success uppercase">Taken</p>
-            <p className="text-2xl font-black text-success">{stats.taken}</p>
-          </div>
-          <div className="card-medical bg-warning/10 border-warning/20 p-3 text-center text-warning">
-            <p className="text-[10px] font-bold uppercase">Pending</p>
-            <p className="text-2xl font-black">{stats.upcoming}</p>
-          </div>
-          <div className="card-medical bg-destructive/10 border-destructive/20 p-3 text-center text-destructive">
-            <p className="text-[10px] font-bold uppercase">Missed</p>
-            <p className="text-2xl font-black">{missedCount}</p>
-          </div>
-        </div>
+        {/* NEXT-LEVEL BIOMETRIC HEALTH HUD */}
+        <BiometricHealthHUD
+          stats={{
+            total: stats.total,
+            taken: stats.taken,
+            upcoming: stats.upcoming,
+            missed: missedCount,
+          }}
+          todayFormatted={todayFormatted}
+        />
 
         {missedCount > 0 && (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 flex items-center gap-3 animate-pulse shadow-sm shadow-destructive/10">
@@ -300,6 +314,15 @@ export default function Dashboard() {
             </span>
           </h2>
 
+          {/* 24-HOUR DAY TIMELINE SCRUBBER */}
+          <div className="my-3">
+            <ScheduleTimeScrubber
+              selectedSlot={selectedTimeSlot}
+              onSelectSlot={setSelectedTimeSlot}
+              doses={processedDoses}
+            />
+          </div>
+
           <div className="space-y-6">
             {/* MEDICINES SECTION */}
             <div className="space-y-3">
@@ -307,12 +330,12 @@ export default function Dashboard() {
                 <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Medicines</span>
               </div>
-              {sortedSchedules.length === 0 ? (
+              {filteredSchedules.length === 0 ? (
                 <div className="text-center py-8 bg-muted/30 rounded-xl border border-dashed border-border">
                   <p className="text-xs text-muted-foreground font-medium">No medicines scheduled for today.</p>
                 </div>
               ) : (
-                sortedSchedules.map((dose) => (
+                filteredSchedules.map((dose) => (
                   <DoseCard
                     key={dose.id}
                     memberName={dose.medicines?.members?.name || "Unknown"}

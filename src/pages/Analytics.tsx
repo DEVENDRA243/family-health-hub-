@@ -2,6 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Loader2, TrendingUp, AlertCircle } from "lucide-react";
 import { useWeeklyStats, useMedicineStats } from "@/hooks/use-health-data";
 import { SkeletonAnalytics } from "@/components/shared/SkeletonCard";
+import { HealthHabitHeatmap } from "@/components/analytics/HealthHabitHeatmap";
 
 export default function Analytics() {
   const { data: weeklyData, isLoading: isWeeklyLoading, error: weeklyError } = useWeeklyStats();
@@ -29,6 +30,9 @@ export default function Analytics() {
       <div className="flex items-center justify-between">
         <h1 className="page-title text-2xl font-bold">Health Analytics</h1>
       </div>
+
+      {/* ANNUAL HABIT HEATMAP & STREAK RADAR */}
+      <HealthHabitHeatmap weeklyData={weeklyData} />
 
       <div className="card-medical">
         <div className="flex items-center gap-2 mb-4">
