@@ -11,6 +11,10 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  preview: {
+    host: "::",
+    port: 8080,
+  },
   plugins: [react()].filter(Boolean),
   resolve: {
     alias: {
