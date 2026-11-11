@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import HowItWorks, { Step } from "@/components/ui/how-it-works";
 import FeatureAccordionSection from "@/components/ui/feature-accordion-section";
+import { SmartphoneDemoFrame } from "@/components/home/SmartphoneDemoFrame";
 
 // --- Utility Components ---
 
@@ -110,14 +111,12 @@ export default function Login() {
     <div className="bg-black text-white min-h-screen selection:bg-white/20">
       
       {/* SECTION 1: HERO */}
-      <SectionWrapper className="h-screen flex flex-col">
-        {/* Background Video */}
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <CinematicVideo 
-            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260404_050931_6b868bbb-85a4-498d-921e-e815d5a55906.mp4"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black pointer-events-none" />
+      <SectionWrapper className="min-h-screen flex flex-col relative justify-between">
+        {/* Ambient Dark Gradient Backdrop (Replaced Heavy Background Video) */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] rounded-full bg-emerald-500/10 blur-[130px]" />
+          <div className="absolute bottom-1/4 right-1/4 translate-x-1/3 translate-y-1/3 w-[600px] h-[600px] rounded-full bg-teal-500/10 blur-[150px]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.08),rgba(0,0,0,0))]" />
         </div>
 
         {/* Navbar */}
@@ -152,42 +151,92 @@ export default function Login() {
           </div>
         </nav>
 
-        {/* Hero Content */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center -translate-y-[2%] md:-translate-y-[5%] px-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <h1 
-            className="text-[2.2rem] sm:text-5xl md:text-6xl lg:text-8xl tracking-tight mb-8 md:mb-12 md:whitespace-nowrap text-white"
-            style={{ fontFamily: "'Instrument Serif', serif" }}
-          >
-            Stop the chaos of <InstrumentItalic>caregiving.</InstrumentItalic>
-          </h1>
+        {/* Hero Content: Two-column layout with Text on Left and Realistic Smartphone Demo Frame on Right */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 pt-28 sm:pt-36 md:pt-40 pb-16 flex-1 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-14 animate-in fade-in duration-500">
+          {/* Left Column: Heading, Subtext & Action Buttons */}
+          <div className="flex-1 text-center lg:text-left space-y-6 md:space-y-8 max-w-2xl">
+            {/* Live Release Pill Badge */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md text-[11px] font-bold uppercase tracking-widest text-emerald-400 shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
+              <span>Official Release v2.0 • Intelligent Family Care</span>
+            </div>
 
-          <div className="w-full max-w-xl px-4">
-            <p className="text-base md:text-lg text-white leading-relaxed font-light tracking-wide">
+            <h1 
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl tracking-tight leading-[1.05] text-white"
+              style={{ fontFamily: "'Instrument Serif', serif" }}
+            >
+              Stop the chaos of <InstrumentItalic>caregiving.</InstrumentItalic>
+            </h1>
+
+            <p className="text-base sm:text-lg md:text-xl text-white/80 leading-relaxed font-light tracking-wide">
               Whether you're managing your parents' complex medications or your kids' allergies, Family Hub uses AI to organize it all in one secure dashboard. Never miss a dose again.
             </p>
+
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+              <button
+                onClick={handleGoogleLogin}
+                className="px-6 py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/30 transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+              >
+                <span>Get Started Free</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              </button>
+              <button
+                onClick={() => navigate("/join")}
+                className="liquid-glass rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-wider hover:bg-white/10 transition-all text-white/90 border border-white/15 cursor-pointer"
+              >
+                Join Care Circle
+              </button>
+            </div>
+
+            {/* Feature Trust Badges */}
+            <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-[11px] font-medium text-white/50 border-t border-white/10">
+              <span className="flex items-center gap-1.5">
+                <span className="text-emerald-400">🛡️</span> 100% Private & HIPAA Aware
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-emerald-400">⚡</span> Instant Cloud Sync
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-emerald-400">📱</span> iOS & Android Ready
+              </span>
+            </div>
+          </div>
+
+          {/* Right Column: The Realistic Smartphone Demo Frame */}
+          <div className="flex-1 flex justify-center lg:justify-end w-full max-w-md lg:max-w-none">
+            <SmartphoneDemoFrame />
           </div>
         </div>
 
         {/* Social Icons */}
-        <div className="fixed bottom-8 md:bottom-12 left-1/2 -translate-x-1/2 z-10 flex gap-3 md:gap-4 scale-90 md:scale-100">
-          {[Instagram, Twitter, "logo"].map((item, i) => (
-            <motion.button
-              key={i}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.6 + i * 0.1 }}
-              className="liquid-glass rounded-full p-4 text-white/60 hover:text-white hover:bg-white/5 transition"
-            >
-              {item === "logo" ? (
-                <img src="/favicon.png" alt="FamilyHealth Hub Logo Icon" className="w-5 h-5 object-contain opacity-60" />
-              ) : (
-                (() => {
-                  const Icon = item as any;
-                  return <Icon className="w-5 h-5" />;
-                })()
-              )}
-            </motion.button>
-          ))}
+        <div className="relative z-10 flex justify-center pb-8 gap-3 md:gap-4 scale-90 md:scale-100">
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.6 }}
+            className="liquid-glass rounded-full p-4 text-white/60 hover:text-white hover:bg-white/5 transition"
+            aria-label="Instagram"
+          >
+            <Instagram className="w-5 h-5" />
+          </motion.button>
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.7 }}
+            className="liquid-glass rounded-full p-4 text-white/60 hover:text-white hover:bg-white/5 transition"
+            aria-label="Twitter"
+          >
+            <Twitter className="w-5 h-5" />
+          </motion.button>
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.8 }}
+            className="liquid-glass rounded-full p-4 text-white/60 hover:text-white hover:bg-white/5 transition"
+            aria-label="Family Health Hub"
+          >
+            <img src="/favicon.png" alt="FamilyHealth Hub Logo Icon" className="w-5 h-5 object-contain opacity-60" />
+          </motion.button>
         </div>
       </SectionWrapper>
 
