@@ -171,35 +171,6 @@ export default function Login() {
             <p className="text-base sm:text-lg md:text-xl text-white/80 leading-relaxed font-light tracking-wide">
               Whether you're managing your parents' complex medications or your kids' allergies, Family Hub uses AI to organize it all in one secure dashboard. Never miss a dose again.
             </p>
-
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
-              <button
-                onClick={handleGoogleLogin}
-                className="px-6 py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/30 transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
-              >
-                <span>Get Started Free</span>
-                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-              </button>
-              <button
-                onClick={() => navigate("/join")}
-                className="liquid-glass rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-wider hover:bg-white/10 transition-all text-white/90 border border-white/15 cursor-pointer"
-              >
-                Join Care Circle
-              </button>
-            </div>
-
-            {/* Feature Trust Badges */}
-            <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-[11px] font-medium text-white/50 border-t border-white/10">
-              <span className="flex items-center gap-1.5">
-                <span className="text-emerald-400">🛡️</span> 100% Private & HIPAA Aware
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-emerald-400">⚡</span> Instant Cloud Sync
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-emerald-400">📱</span> iOS & Android Ready
-              </span>
-            </div>
           </div>
 
           {/* Right Column: The Realistic Smartphone Demo Frame */}
