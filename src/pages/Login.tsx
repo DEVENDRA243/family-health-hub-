@@ -153,14 +153,8 @@ export default function Login() {
 
         {/* Hero Content: Two-column layout with Text on Left and Realistic Smartphone Demo Frame on Right */}
         <div className="relative z-10 max-w-7xl mx-auto w-full px-6 pt-28 sm:pt-36 md:pt-40 pb-16 flex-1 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-14 animate-in fade-in duration-500">
-          {/* Left Column: Heading, Subtext & Action Buttons */}
+          {/* Left Column: Heading & Subtext */}
           <div className="flex-1 text-center lg:text-left space-y-6 md:space-y-8 max-w-2xl">
-            {/* Live Release Pill Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md text-[11px] font-bold uppercase tracking-widest text-emerald-400 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
-              <span>Official Release v2.0 • Intelligent Family Care</span>
-            </div>
-
             <h1 
               className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl tracking-tight leading-[1.05] text-white"
               style={{ fontFamily: "'Instrument Serif', serif" }}

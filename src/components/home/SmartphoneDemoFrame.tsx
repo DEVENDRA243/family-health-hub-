@@ -13,12 +13,6 @@ import {
   Heart,
   Activity,
   Plus,
-  Sparkles,
-  ChevronRight,
-  ShieldCheck,
-  ArrowRight,
-  Bell,
-  CheckCircle2,
 } from "lucide-react";
 
 export function SmartphoneDemoFrame() {
@@ -34,6 +28,27 @@ export function SmartphoneDemoFrame() {
   const [medSaved, setMedSaved] = useState(false);
   const [doseSwiped, setDoseSwiped] = useState(false);
   const [showIslandNotification, setShowIslandNotification] = useState(false);
+
+  // Live Current Time Sync (Local Time)
+  const [statusBarTime, setStatusBarTime] = useState("");
+  const [currentDoseTime, setCurrentDoseTime] = useState("");
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      // Format 12-hour without AM/PM for standard status bar (e.g. "12:02")
+      const timeStr = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+      const [timeOnly] = timeStr.split(" ");
+      setStatusBarTime(timeOnly || "9:41");
+
+      // Full format with AM/PM for dose cards and alerts (e.g. "12:02 PM")
+      setCurrentDoseTime(timeStr);
+    };
+
+    updateTime();
+    const clockTimer = setInterval(updateTime, 1000);
+    return () => clearInterval(clockTimer);
+  }, []);
 
   // Stage timeline: advances smoothly every 4.8 seconds
   useEffect(() => {
@@ -87,15 +102,15 @@ export function SmartphoneDemoFrame() {
 
         {/* Inner OLED Display: LIGHT MODE REAL APP EXPERIENCE */}
         <div className="relative w-full h-full bg-[#f8fafc] text-slate-900 rounded-[2.4rem] overflow-hidden flex flex-col justify-between border border-slate-200 select-none font-sans shadow-inner">
-          {/* Top Status Bar & Dynamic Island */}
+          {/* Top Status Bar & Dynamic Island (Displays Live Local Time) */}
           <div className="relative z-50 pt-2 px-6 flex items-center justify-between text-[11px] font-bold text-slate-800 bg-white/95 backdrop-blur-md border-b border-slate-100">
-            <span>9:41</span>
+            <span>{statusBarTime || "9:41"}</span>
 
             {/* Dynamic Island with Real-Time Notification */}
             <motion.div
               animate={
                 showIslandNotification
-                  ? { width: 185, height: 26, backgroundColor: "#000" }
+                  ? { width: 195, height: 26, backgroundColor: "#000" }
                   : { width: 95, height: 20, backgroundColor: "#000" }
               }
               transition={{ type: "spring", stiffness: 450, damping: 30 }}
@@ -106,7 +121,7 @@ export function SmartphoneDemoFrame() {
                   <span className="flex items-center gap-1 text-emerald-400 font-bold truncate">
                     <Check className="w-2.5 h-2.5 stroke-[3]" /> DOSE LOGGED
                   </span>
-                  <span className="text-white/60">08:00 AM</span>
+                  <span className="text-white/60">{currentDoseTime}</span>
                 </div>
               ) : (
                 <>
@@ -123,8 +138,8 @@ export function SmartphoneDemoFrame() {
             </div>
           </div>
 
-          {/* Real App Header in Light Mode */}
-          <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs">
+          {/* Real App Header in Light Mode (No Step Badges) */}
+          <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                 <Heart className="w-4 h-4 fill-white" />
@@ -140,12 +155,8 @@ export function SmartphoneDemoFrame() {
               </div>
             </div>
 
-            {/* Current Step Breadcrumb Tag */}
-            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[8.5px] font-mono font-bold">
-              {stage === 0 && "Step 1: Add Member"}
-              {stage === 1 && "Step 2: Assign Med"}
-              {stage === 2 && "Step 3: Swipe Dose"}
-              {stage === 3 && "Step 4: Circle Vitals"}
+            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[8.5px] font-bold">
+              Active Circle
             </span>
           </div>
 
@@ -252,7 +263,7 @@ export function SmartphoneDemoFrame() {
                       <Pill className="w-3.5 h-3.5 text-emerald-600" /> Assign Prescription
                     </span>
                     <span className="text-[8.5px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                      Step 2
+                      Prescription
                     </span>
                   </div>
 
@@ -275,7 +286,7 @@ export function SmartphoneDemoFrame() {
                           30 Tablets
                         </span>
                       </div>
-                      <p className="text-[8.5px] text-slate-500 mt-0.5">1 tablet with morning meal</p>
+                      <p className="text-[8.5px] text-slate-500 mt-0.5">1 tablet with meal</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-[9px]">
@@ -362,7 +373,7 @@ export function SmartphoneDemoFrame() {
                           Metformin 500mg
                         </span>
                         <span className="text-[8px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-mono">
-                          08:00 AM
+                          {currentDoseTime || "Due Now"}
                         </span>
                       </div>
                       <p className="text-[9px] text-slate-500 font-medium">Grandmother Eleanor • 1 Tablet with meal</p>
@@ -370,7 +381,7 @@ export function SmartphoneDemoFrame() {
                         <span className="flex items-center gap-1">
                           <Check className="w-3 h-3 stroke-[2.5]" /> Swipe Right to Mark Taken
                         </span>
-                        <span className="font-mono text-slate-400">8:00 AM</span>
+                        <span className="font-mono text-slate-400">{currentDoseTime}</span>
                       </div>
                     </motion.div>
 
