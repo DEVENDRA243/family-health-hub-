@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { useMembers } from "@/hooks/use-health-data";
 import { trackEvent } from "@/lib/analytics";
+import { callOpenRouter } from "@/lib/gemini";
 
 export function AllergyScanner() {
   const { data: members } = useMembers();
@@ -29,15 +30,6 @@ export function AllergyScanner() {
     setResult(null);
     setIsOpen(true);
     setIsAnalyzing(true);
-
-    const isDev = import.meta.env.DEV;
-    const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-    
-    if (isDev && !apiKey) {
-      toast.error("OpenRouter API key is missing. Check .env configuration.");
-      setIsOpen(false);
-      return;
-    }
 
     try {
       // Create preview
@@ -105,40 +97,7 @@ export function AllergyScanner() {
          }]
       };
 
-      let res;
-      if (isDev) {
-        res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
-            "HTTP-Referer": window.location.origin,
-            "X-Title": "The Ambanis Health App"
-          },
-          body: JSON.stringify(body)
-        });
-      } else {
-        res = await fetch("/api/openrouter", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(body)
-        });
-      }
-      
-      if (!res.ok) {
-        let errMessage = `Server returned ${res.status}`;
-        try {
-           const errData = await res.json();
-           if (errData.error?.message) errMessage = errData.error.message;
-        } catch(e) {
-           const errText = await res.text();
-           console.error("Vercel error:", errText);
-        }
-        throw new Error(errMessage);
-      }
-      const data = await res.json();
+      const data = await callOpenRouter(body);
       setResult(data.choices?.[0]?.message?.content || "Could not identify the food.");
       trackEvent("allergy_scanner_used", { success: true });
     } catch (err) {

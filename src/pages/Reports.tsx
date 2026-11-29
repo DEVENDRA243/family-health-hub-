@@ -23,7 +23,7 @@ import {
 import { useReports, useMembers, useAddReport, useFamilyInfo, useDeleteReport } from "@/hooks/use-health-data";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/hooks/use-auth";
-import { analyzeMedicalReport } from "@/lib/gemini";
+import { analyzeMedicalReport, callOpenRouter } from "@/lib/gemini";
 import { Report } from "@/types/health";
 import { SkeletonReports } from "@/components/shared/SkeletonCard";
 import { format, parseISO } from "date-fns";
@@ -177,15 +177,6 @@ export default function Reports() {
         return;
      }
 
-     const hasGeminiKey = !!import.meta.env.VITE_GEMINI_API_KEY;
-     const isDev = import.meta.env.DEV;
-     const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-     
-     if (!hasGeminiKey && isDev && !apiKey) {
-        toast.error("AI API key is missing. Check your .env configuration.");
-        return;
-     }
-
      setIsAnalyzing(prev => ({ ...prev, [report.id]: true }));
      
      try {
@@ -239,40 +230,7 @@ export default function Reports() {
           };
 
           try {
-              let res;
-              if (isDev) {
-                res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${apiKey}`,
-                    "HTTP-Referer": window.location.origin,
-                    "X-Title": "The Ambanis Health App"
-                  },
-                  body: JSON.stringify(body)
-                });
-              } else {
-                res = await fetch("/api/openrouter", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json"
-                  },
-                  body: JSON.stringify(body)
-                });
-              }
-              
-              if (res.status === 429) {
-                 throw new Error("Too many requests. Please wait a minute and try again.");
-              }
-              
-              if (!res.ok) {
-                 throw new Error(`HTTP error! status: ${res.status}`);
-              }
-              
-              const data = await res.json();
-              if (data.error) {
-                 throw new Error(data.error.message || "Failed to analyze report.");
-              }
+              const data = await callOpenRouter(body);
               return data.choices?.[0]?.message?.content || "No summary available.";
           } catch (err: unknown) {
               const error = err as Error;
