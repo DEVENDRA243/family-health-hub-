@@ -4,16 +4,29 @@ const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const genAI = new GoogleGenerativeAI(API_KEY || "");
 
 export async function analyzeMedicalReport(fileBase64: string, mimeType: string) {
-  if (!API_KEY) throw new Error("VITE_GEMINI_API_KEY is missing.");
-
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
   const prompt = `You are a medical assistant. Analyze this medical report and provide:
    - Overall health status (1 line)
    - Key findings (bullet points, simple language)
    - Any abnormal values explained simply
    - Recommended next steps
    Add a disclaimer: This is AI-generated, not medical advice.`;
+
+  // In production Docker/container builds without a bundled frontend key, use the server proxy
+  if (!API_KEY) {
+    const res = await fetch("/api/gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileBase64, mimeType, prompt }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `Gemini proxy error (${res.status})`);
+    }
+    const data = await res.json();
+    return data.text as string;
+  }
+
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
   try {
     const result = await model.generateContent([

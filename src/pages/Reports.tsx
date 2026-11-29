@@ -283,23 +283,26 @@ export default function Reports() {
           }
        };
 
-       let summaryText = "";
-       if (hasGeminiKey) {
-         try {
-           summaryText = await analyzeMedicalReport(base64data, mimeType);
-         } catch (geminiError: any) {
-           console.warn("Direct Gemini analysis encountered an issue, trying OpenRouter fallback:", geminiError);
-         }
-       }
-       if (!summaryText) {
-         summaryText = await getSummary();
-       }
+        let summaryText = "";
+        try {
+          summaryText = await analyzeMedicalReport(base64data, mimeType);
+        } catch (geminiError: any) {
+          console.warn("Gemini analysis encountered an issue, trying OpenRouter fallback:", geminiError);
+        }
+        if (!summaryText) {
+          summaryText = await getSummary();
+        }
        setSummaries(prev => ({ ...prev, [report.id]: summaryText }));
        setSelectedSummaryReport(report);
      } catch (err: unknown) {
         const error = err as Error;
         console.error("AI Summary error:", error);
-        if (error.message && error.message.includes("Too many requests")) {
+        if (
+          error.message &&
+          (error.message.includes("Too many requests") ||
+            error.message.toLowerCase().includes("not set") ||
+            error.message.toLowerCase().includes("not configured"))
+        ) {
            toast.error(error.message);
         } else {
            toast.error("Unable to analyze report. Please try again in a moment.");

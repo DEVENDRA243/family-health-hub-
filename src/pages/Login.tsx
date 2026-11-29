@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { ArrowRight, Instagram, Twitter } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { toast } from "sonner";
 import HowItWorks, { Step } from "@/components/ui/how-it-works";
 import FeatureAccordionSection from "@/components/ui/feature-accordion-section";
@@ -98,6 +98,10 @@ export default function Login() {
   const navigate = useNavigate();
 
   const handleGoogleLogin = async () => {
+    if (!isSupabaseConfigured) {
+      toast.error("Supabase key not set. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable sign-in.");
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

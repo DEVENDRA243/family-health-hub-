@@ -54,8 +54,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never cache Supabase, OpenRouter, or backend API queries in SW
-  if (url.hostname.includes('supabase.co') || url.pathname.startsWith('/api/')) {
+  // Never cache Supabase, OpenRouter, runtime env config, or backend API queries in SW
+  if (url.hostname.includes('supabase.co') || url.pathname.startsWith('/api/') || url.pathname === '/env-config.js') {
     return;
   }
 

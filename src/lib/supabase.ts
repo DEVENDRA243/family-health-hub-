@@ -1,13 +1,21 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const runtimeEnv =
+  (typeof window !== 'undefined' &&
+    (window as unknown as { __ENV__?: Record<string, string> }).__ENV__) ||
+  {};
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Missing Supabase environment variables. Please check your .env file.');
+const supabaseUrl = (runtimeEnv.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || '').trim();
+const supabaseAnonKey = (runtimeEnv.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+export const isSupabaseConfigured =
+  /^https?:\/\//i.test(supabaseUrl) && supabaseAnonKey.length > 0;
+
+if (!isSupabaseConfigured) {
+  console.warn('Supabase key not set. Running in preview mode without backend authentication.');
 }
 
 export const supabase = createClient(
-  supabaseUrl || '',
-  supabaseAnonKey || ''
+  isSupabaseConfigured ? supabaseUrl : 'https://placeholder.supabase.co',
+  isSupabaseConfigured ? supabaseAnonKey : 'placeholder-anon-key'
 );
