@@ -4,7 +4,23 @@ import path from "path";
 
 const MAX_DEV_BODY_BYTES = 10 * 1024 * 1024;
 
-function readDevJsonBody(req: NodeJS.ReadableStream): Promise<Record<string, any>> {
+interface DevAiRequestBody {
+  prompt?: string;
+  fileBase64?: string;
+  mimeType?: string;
+  [key: string]: unknown;
+}
+
+interface GeminiUpstreamResponse {
+  error?: { message?: string };
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
+function readDevJsonBody(req: NodeJS.ReadableStream): Promise<DevAiRequestBody> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
@@ -66,7 +82,7 @@ function devAiProxyPlugin(mode: string): Plugin {
                 body: JSON.stringify({ contents: [{ parts }] }),
               }
             );
-            const data: any = await upstream.json();
+            const data = (await upstream.json()) as GeminiUpstreamResponse;
             res.setHeader("Content-Type", "application/json");
             if (!upstream.ok) {
               res.statusCode = upstream.status;
@@ -97,10 +113,11 @@ function devAiProxyPlugin(mode: string): Plugin {
           res.statusCode = upstream.status;
           res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/json");
           return res.end(text);
-        } catch (err: any) {
+        } catch (err: unknown) {
           res.statusCode = 500;
           res.setHeader("Content-Type", "application/json");
-          return res.end(JSON.stringify({ error: { message: err?.message || "Dev AI proxy error" } }));
+          const message = err instanceof Error ? err.message : "Dev AI proxy error";
+          return res.end(JSON.stringify({ error: { message } }));
         }
       });
     },

@@ -6,7 +6,21 @@ export const config = {
   },
 };
 
-export default async function handler(req: any, res: any) {
+interface VercelRequestLike {
+  method?: string;
+  body?: {
+    fileBase64?: string;
+    mimeType?: string;
+    prompt?: string;
+  };
+}
+
+interface VercelResponseLike {
+  status: (code: number) => VercelResponseLike;
+  json: (body: unknown) => void;
+}
+
+export default async function handler(req: VercelRequestLike, res: VercelResponseLike) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: { message: 'Method Not Allowed' } });
   }
@@ -47,10 +61,11 @@ export default async function handler(req: any, res: any) {
         .join('')
         .trim() || '';
     return res.status(200).json({ text });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Gemini API Proxy Error:', error);
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return res.status(500).json({
-      error: { message: `Backend error: ${error?.message || 'Unknown error'}` },
+      error: { message: `Backend error: ${message}` },
     });
   }
 }

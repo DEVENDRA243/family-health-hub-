@@ -1,21 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { BiomarkerRangeHUD } from "@/components/reports/BiomarkerRangeHUD";
-import { 
-  Plus, 
-  Search, 
-  FileText, 
-  MoreVertical, 
-  Eye, 
-  Download, 
-  Trash2, 
-  Upload, 
-  X, 
-  Sparkles, 
-  Activity, 
-  ShieldAlert, 
-  Stethoscope, 
-  ClipboardList, 
-  Share2, 
+import {
+  Plus,
+  Search,
+  FileText,
+  MoreVertical,
+  Eye,
+  Download,
+  Trash2,
+  Upload,
+  X,
+  Sparkles,
+  Activity,
+  ShieldAlert,
+  Stethoscope,
+  ClipboardList,
+  Share2,
   Copy,
   Info,
   Loader2
@@ -77,8 +77,8 @@ export default function Reports() {
 
   const currentMember = members?.find(m => m.user_id === user?.id);
 
-  const selectableMembers = isAdmin 
-    ? members 
+  const selectableMembers = isAdmin
+    ? members
     : members?.filter(m => m.user_id === user?.id);
 
   const [formData, setFormData] = useState({
@@ -167,121 +167,121 @@ export default function Reports() {
   };
 
   const handleAISummary = async (report: Report) => {
-     if (summaries[report.id]) {
-        setSelectedSummaryReport(report);
-        return;
-     }
-     
-     if (!report.file_url) {
-        toast.error("File URL is missing.");
-        return;
-     }
+    if (summaries[report.id]) {
+      setSelectedSummaryReport(report);
+      return;
+    }
 
-     setIsAnalyzing(prev => ({ ...prev, [report.id]: true }));
-     
-     try {
-       const url = report.file_url;
-       const response = await fetch(url);
-       if (!response.ok) throw new Error("Failed to fetch file");
-       const blob = await response.blob();
-       
-       const extension = report.type.toLowerCase() || url.split('.').pop()?.toLowerCase() || '';
-       let mimeType = blob.type;
-       if (!mimeType || mimeType === 'application/octet-stream') {
-           if (extension === 'pdf') mimeType = 'application/pdf';
-           else if (extension === 'jpg' || extension === 'jpeg') mimeType = 'image/jpeg';
-           else if (extension === 'png') mimeType = 'image/png';
-       }
+    if (!report.file_url) {
+      toast.error("File URL is missing.");
+      return;
+    }
 
-       const reader = new FileReader();
-       const base64data = await new Promise<string>((resolve, reject) => {
-         reader.onloadend = () => {
-           const result = reader.result as string; 
-           resolve(result.split(',')[1]);
-         };
-         reader.onerror = reject;
-         reader.readAsDataURL(blob);
-       });
+    setIsAnalyzing(prev => ({ ...prev, [report.id]: true }));
 
-       const getSummary = async (retryCount = 0): Promise<string> => {
-          const body = {
-             max_tokens: 1024,
-             messages: [{
-               role: "user",
-               content: [
-                 {
-                   type: "image_url",
-                   image_url: {
-                     url: `data:${mimeType};base64,${base64data}`
-                   }
-                 },
-                 {
-                   type: "text",
-                   text: "You are a medical assistant. Analyze this medical report and provide:\n" +
-                         "- Overall health status (1 line summary)\n" +
-                         "- Key findings (bullet points in simple language)\n" +
-                         "- Any abnormal values explained in plain English\n" +
-                         "- Recommended next steps for the patient\n" +
-                         "End with: This is AI-generated and not a substitute for medical advice."
-                 }
-               ]
-             }]
-          };
+    try {
+      const url = report.file_url;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch file");
+      const blob = await response.blob();
 
-          try {
-              const data = await callOpenRouter(body);
-              return data.choices?.[0]?.message?.content || "No summary available.";
-          } catch (err: unknown) {
-              const error = err as Error;
-              if (error instanceof TypeError && retryCount < 1) { 
-                 return getSummary(retryCount + 1);
+      const extension = report.type.toLowerCase() || url.split('.').pop()?.toLowerCase() || '';
+      let mimeType = blob.type;
+      if (!mimeType || mimeType === 'application/octet-stream') {
+        if (extension === 'pdf') mimeType = 'application/pdf';
+        else if (extension === 'jpg' || extension === 'jpeg') mimeType = 'image/jpeg';
+        else if (extension === 'png') mimeType = 'image/png';
+      }
+
+      const reader = new FileReader();
+      const base64data = await new Promise<string>((resolve, reject) => {
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          resolve(result.split(',')[1]);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+
+      const getSummary = async (retryCount = 0): Promise<string> => {
+        const body = {
+          max_tokens: 1024,
+          messages: [{
+            role: "user",
+            content: [
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:${mimeType};base64,${base64data}`
+                }
+              },
+              {
+                type: "text",
+                text: "You are a medical assistant. Analyze this medical report and provide:\n" +
+                  "- Overall health status (1 line summary)\n" +
+                  "- Key findings (bullet points in simple language)\n" +
+                  "- Any abnormal values explained in plain English\n" +
+                  "- Recommended next steps for the patient\n" +
+                  "End with: This is AI-generated and not a substitute for medical advice."
               }
-              throw error;
-          }
-       };
+            ]
+          }]
+        };
 
-        let summaryText = "";
         try {
-          summaryText = await analyzeMedicalReport(base64data, mimeType);
-        } catch (geminiError: any) {
-          console.warn("Gemini analysis encountered an issue, trying OpenRouter fallback:", geminiError);
+          const data = await callOpenRouter(body);
+          return data.choices?.[0]?.message?.content || "No summary available.";
+        } catch (err: unknown) {
+          const error = err as Error;
+          if (error instanceof TypeError && retryCount < 1) {
+            return getSummary(retryCount + 1);
+          }
+          throw error;
         }
-        if (!summaryText) {
-          summaryText = await getSummary();
-        }
-       setSummaries(prev => ({ ...prev, [report.id]: summaryText }));
-       setSelectedSummaryReport(report);
-     } catch (err: unknown) {
-        const error = err as Error;
-        console.error("AI Summary error:", error);
-        if (
-          error.message &&
-          (error.message.includes("Too many requests") ||
-            error.message.toLowerCase().includes("not set") ||
-            error.message.toLowerCase().includes("not configured"))
-        ) {
-           toast.error(error.message);
-        } else {
-           toast.error("Unable to analyze report. Please try again in a moment.");
-        }
-     } finally {
-        setIsAnalyzing(prev => ({ ...prev, [report.id]: false }));
-     }
+      };
+
+      let summaryText = "";
+      try {
+        summaryText = await analyzeMedicalReport(base64data, mimeType);
+      } catch (geminiError: unknown) {
+        console.warn("Gemini analysis encountered an issue, trying OpenRouter fallback:", geminiError);
+      }
+      if (!summaryText) {
+        summaryText = await getSummary();
+      }
+      setSummaries(prev => ({ ...prev, [report.id]: summaryText }));
+      setSelectedSummaryReport(report);
+    } catch (err: unknown) {
+      const error = err as Error;
+      console.error("AI Summary error:", error);
+      if (
+        error.message &&
+        (error.message.includes("Too many requests") ||
+          error.message.toLowerCase().includes("not set") ||
+          error.message.toLowerCase().includes("not configured"))
+      ) {
+        toast.error(error.message);
+      } else {
+        toast.error("Unable to analyze report. Please try again in a moment.");
+      }
+    } finally {
+      setIsAnalyzing(prev => ({ ...prev, [report.id]: false }));
+    }
   };
 
   const renderText = (str: string) => {
-      const parts = str.split(/(\*\*.*?\*\*)/g);
-      return parts.map((p, i) => {
-         if (p.startsWith('**') && p.endsWith('**')) {
-            return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
-         }
-         return <span key={i}>{p}</span>;
-      });
+    const parts = str.split(/(\*\*.*?\*\*)/g);
+    return parts.map((p, i) => {
+      if (p.startsWith('**') && p.endsWith('**')) {
+        return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
+      }
+      return <span key={i}>{p}</span>;
+    });
   };
 
   const formatSummary = (text: string) => {
     if (!text) return null;
-    
+
     const sections: { title: string, content: string[], type: 'status' | 'findings' | 'abnormal' | 'steps' | 'note' }[] = [];
     let currentSection: { title: string, content: string[], type: 'status' | 'findings' | 'abnormal' | 'steps' | 'note' } | null = null;
 
@@ -341,7 +341,7 @@ export default function Reports() {
           let bgColor = "bg-muted/30";
           let borderColor = "border-border/60";
           let headerColor = "text-foreground/70";
-          
+
           if (section.type === 'status') {
             icon = <Activity className="h-4 w-4" />;
             bgColor = "bg-blue-50/40 dark:bg-blue-900/10";
@@ -373,7 +373,7 @@ export default function Reports() {
                 {section.content.map((item, iIdx) => (
                   <div key={iIdx} className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground font-medium">
                     {section.type !== 'status' && section.type !== 'note' && (
-                       <div className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${section.type === 'abnormal' ? 'bg-rose-500/40' : section.type === 'steps' ? 'bg-emerald-500/40' : 'bg-primary/40'}`} />
+                      <div className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${section.type === 'abnormal' ? 'bg-rose-500/40' : section.type === 'steps' ? 'bg-emerald-500/40' : 'bg-primary/40'}`} />
                     )}
                     <span className={section.type === 'status' ? 'text-foreground font-bold' : ''}>{renderText(item)}</span>
                   </div>
@@ -418,107 +418,107 @@ export default function Reports() {
               Upload File
             </Button>
           </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add New Report</DialogTitle>
-                <DialogDescription>
-                  Upload medical lab tests, imaging results, or doctor prescriptions.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleAddReport} className="space-y-4 pt-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="file">Select File</Label>
-                  <div 
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
-                  >
-                    <input 
-                      type="file" 
-                      ref={fileInputRef}
-                      onChange={handleFileChange}
-                      className="hidden"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                    />
-                    {file ? (
-                      <div className="flex items-center gap-2 text-primary font-medium">
-                        <FileText className="h-5 w-5" />
-                        <span>{file.name}</span>
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6 ml-2"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setFile(null);
-                          }}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <>
-                        <Upload className="h-8 w-8 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">Click to select PDF, JPG or PNG</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="title">Report Title</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. Blood Test Results"
-                    required
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Report</DialogTitle>
+              <DialogDescription>
+                Upload medical lab tests, imaging results, or doctor prescriptions.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleAddReport} className="space-y-4 pt-4">
+              <div className="grid gap-2">
+                <Label htmlFor="file">Select File</Label>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept=".pdf,.jpg,.jpeg,.png"
                   />
+                  {file ? (
+                    <div className="flex items-center gap-2 text-primary font-medium">
+                      <FileText className="h-5 w-5" />
+                      <span>{file.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 ml-2"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFile(null);
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="h-8 w-8 text-muted-foreground" />
+                      <p className="text-sm text-muted-foreground">Click to select PDF, JPG or PNG</p>
+                    </>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="member">For Member</Label>
-                    <Select
-                      value={formData.member_id}
-                      onValueChange={(value) => setFormData({ ...formData, member_id: value })}
-                    >
-                      <SelectTrigger id="member">
-                        <SelectValue placeholder="Select member" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectableMembers?.map((member) => (
-                          <SelectItem key={member.id} value={member.id}>
-                            {member.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="type">File Type</Label>
-                    <Select
-                      value={formData.type}
-                      onValueChange={(value: Report['type']) => setFormData({ ...formData, type: value })}
-                    >
-                      <SelectTrigger id="type">
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="PDF">PDF</SelectItem>
-                        <SelectItem value="JPG">JPG</SelectItem>
-                        <SelectItem value="PNG">PNG</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="title">Report Title</Label>
+                <Input
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="e.g. Blood Test Results"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="member">For Member</Label>
+                  <Select
+                    value={formData.member_id}
+                    onValueChange={(value) => setFormData({ ...formData, member_id: value })}
+                  >
+                    <SelectTrigger id="member">
+                      <SelectValue placeholder="Select member" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectableMembers?.map((member) => (
+                        <SelectItem key={member.id} value={member.id}>
+                          {member.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <DialogFooter>
-                  <Button type="submit" className="w-full font-bold" disabled={addReport.isPending}>
-                    {addReport.isPending ? "Uploading..." : "Add Report"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+                <div className="grid gap-2">
+                  <Label htmlFor="type">File Type</Label>
+                  <Select
+                    value={formData.type}
+                    onValueChange={(value: Report['type']) => setFormData({ ...formData, type: value })}
+                  >
+                    <SelectTrigger id="type">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PDF">PDF</SelectItem>
+                      <SelectItem value="JPG">JPG</SelectItem>
+                      <SelectItem value="PNG">PNG</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="submit" className="w-full font-bold" disabled={addReport.isPending}>
+                  {addReport.isPending ? "Uploading..." : "Add Report"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="space-y-3">
@@ -538,22 +538,22 @@ export default function Reports() {
                   {report.members?.name || "Unknown"} · {format(parseISO(report.uploaded_at), "MMM d, yyyy")} · {report.type}
                 </p>
               </div>
-              
+
               <div className="flex items-center gap-1">
                 {report.file_url && (
                   <>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-primary"
                       onClick={() => handlePreview(report.file_url!)}
                       title="Preview"
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-primary"
                       onClick={() => handleDownload(report.file_url!, report.title)}
                       title="Download"
@@ -584,7 +584,7 @@ export default function Reports() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         className="text-destructive focus:text-destructive gap-2 cursor-pointer font-bold"
                         onClick={() => setDeleteData({ id: report.id, title: report.title, fileUrl: report.file_url })}
                       >
@@ -610,7 +610,7 @@ export default function Reports() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="font-bold">No, Keep it</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-bold"
               onClick={handleDelete}
             >
@@ -624,20 +624,20 @@ export default function Reports() {
         <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 overflow-hidden border-none shadow-2xl rounded-2xl">
           {/* Custom Premium Header */}
           <div className="bg-gradient-to-r from-primary to-primary-foreground/10 px-6 py-6 text-white relative">
-             <div className="absolute top-0 right-0 p-8 opacity-10">
-                <Sparkles className="h-20 w-20 rotate-12" />
-             </div>
-             <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 animate-pulse">
-                   <Sparkles className="h-6 w-6 text-amber-300" />
-                </div>
-                <div>
-                   <DialogTitle className="text-2xl font-black tracking-tight text-white m-0">AI Summary</DialogTitle>
-                   <DialogDescription className="text-white/70 font-bold opacity-80 mt-0.5">
-                     Verified medical report analysis · {selectedSummaryReport?.title}
-                   </DialogDescription>
-                </div>
-             </div>
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <Sparkles className="h-20 w-20 rotate-12" />
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 animate-pulse">
+                <Sparkles className="h-6 w-6 text-amber-300" />
+              </div>
+              <div>
+                <DialogTitle className="text-2xl font-black tracking-tight text-white m-0">AI Summary</DialogTitle>
+                <DialogDescription className="text-white/70 font-bold opacity-80 mt-0.5">
+                  Verified medical report analysis · {selectedSummaryReport?.title}
+                </DialogDescription>
+              </div>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6 bg-background">
@@ -654,14 +654,14 @@ export default function Reports() {
 
           <DialogFooter className="bg-muted/30 px-6 py-4 flex-row items-center justify-between border-t border-border/50">
             <div className="flex gap-2">
-               <Button variant="ghost" size="sm" className="h-9 px-3 gap-1.5 font-bold opacity-40 hover:opacity-100 transition-opacity">
-                  <Copy className="h-4 w-4" />
-                  Copy
-               </Button>
-               <Button variant="ghost" size="sm" className="h-9 px-3 gap-1.5 font-bold opacity-40 hover:opacity-100 transition-opacity">
-                  <Share2 className="h-4 w-4" />
-                  Email
-               </Button>
+              <Button variant="ghost" size="sm" className="h-9 px-3 gap-1.5 font-bold opacity-40 hover:opacity-100 transition-opacity">
+                <Copy className="h-4 w-4" />
+                Copy
+              </Button>
+              <Button variant="ghost" size="sm" className="h-9 px-3 gap-1.5 font-bold opacity-40 hover:opacity-100 transition-opacity">
+                <Share2 className="h-4 w-4" />
+                Email
+              </Button>
             </div>
             <Button
               type="button"
