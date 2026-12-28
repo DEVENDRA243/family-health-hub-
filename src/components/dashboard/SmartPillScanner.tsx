@@ -55,7 +55,6 @@ export function SmartPillScanner() {
       }
 
       const body = {
-         model: "google/gemini-2.5-flash",
          max_tokens: 1024,
          messages: [{
            role: "user",

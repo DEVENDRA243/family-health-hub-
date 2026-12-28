@@ -1,7 +1,10 @@
-/**
- * Calls the server-side OpenRouter proxy (/api/openrouter) so API keys stay off the client bundle.
- */
-export async function callOpenRouter(body: Record<string, unknown>) {
+export const OPENROUTER_VISION_MODELS = [
+  "~google/gemini-flash-latest",
+  "google/gemini-2.5-flash-lite",
+  "google/gemma-4-31b-it:free",
+] as const;
+
+async function postOpenRouter(body: Record<string, unknown>) {
   const res = await fetch("/api/openrouter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -14,12 +17,35 @@ export async function callOpenRouter(body: Record<string, unknown>) {
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(data?.error?.message || `Server returned ${res.status}`);
+    const err = new Error(data?.error?.message || `Server returned ${res.status}`) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
   }
   if (data?.error) {
     throw new Error(data.error.message || "AI request failed.");
   }
   return data;
+}
+
+/**
+ * Calls the server-side OpenRouter proxy (/api/openrouter) with automatic model fallbacks.
+ */
+export async function callOpenRouter(body: Record<string, unknown>) {
+  const requestBody =
+    body.model || body.models
+      ? body
+      : { ...body, models: [...OPENROUTER_VISION_MODELS] };
+
+  try {
+    return await postOpenRouter(requestBody);
+  } catch (err) {
+    const status = (err as { status?: number })?.status;
+    // Fallback to free vision model directly if paid routing/alias fails (e.g. 400/402/404)
+    if (!body.model && (status === 400 || status === 402 || status === 404)) {
+      return await postOpenRouter({ ...body, model: "google/gemma-4-31b-it:free" });
+    }
+    throw err;
+  }
 }
 
 export async function analyzeMedicalReport(fileBase64: string, mimeType: string) {
