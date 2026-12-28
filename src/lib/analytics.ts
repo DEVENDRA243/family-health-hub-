@@ -9,9 +9,9 @@
 
 declare global {
   interface Window {
-    gtag?: (...args: any[]) => void;
-    plausible?: (event: string, options?: { props?: Record<string, any> }) => void;
-    dataLayer?: any[];
+    gtag?: (...args: unknown[]) => void;
+    plausible?: (event: string, options?: { props?: Record<string, unknown> }) => void;
+    dataLayer?: unknown[];
   }
 }
 
@@ -44,7 +44,7 @@ export function trackEvent(
 ) {
   try {
     // Filter out undefined and sanitize to prevent PHI leakage
-    const sanitizedProps: Record<string, any> = {};
+    const sanitizedProps: Record<string, string | number | boolean> = {};
     if (properties) {
       for (const [key, val] of Object.entries(properties)) {
         if (val !== undefined) {

@@ -200,9 +200,9 @@ export default function Medicines() {
         has_reminder: true,
       });
       toast.success("Medicine added successfully! It's now live on the dashboard.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error(`Failed to add medicine: ${err.message || "Unknown error"}`);
+      toast.error(`Failed to add medicine: ${err instanceof Error ? err.message : "Unknown error"}`);
     }
   };
 

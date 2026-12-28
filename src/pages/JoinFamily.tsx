@@ -156,8 +156,8 @@ export default function JoinFamily() {
       await joinFamily.mutateAsync(inviteCode);
       toast.success("Joined family successfully!");
       navigate("/welcome", { replace: true });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to join family. Check the code.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to join family. Check the code.");
     }
   };
 
@@ -176,8 +176,8 @@ export default function JoinFamily() {
       await createFamily.mutateAsync({ name: familyName, invite_code: newCode });
       toast.success("Family created successfully!");
       navigate("/welcome", { replace: true });
-    } catch (err: any) {
-      toast.error(`Failed to create family: ${err.message || 'Unknown error'}`);
+    } catch (err: unknown) {
+      toast.error(`Failed to create family: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   };
 
@@ -316,7 +316,7 @@ export default function JoinFamily() {
                 <img src="/favicon.png" alt="FamilyHealth Hub Logo Icon" className="w-5 h-5 object-contain opacity-60" />
               ) : (
                 (() => {
-                  const Icon = item as any;
+                  const Icon = item;
                   return <Icon className="w-5 h-5" />;
                 })()
               )}

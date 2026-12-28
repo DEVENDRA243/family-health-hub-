@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import type { CheckupType } from "@/types/health";
 import { toast } from "sonner";
 
 export default function Checkups() {
@@ -51,7 +52,7 @@ export default function Checkups() {
 
   const [formData, setFormData] = useState({
     title: "",
-    type: "doctor visit" as const,
+    type: "doctor visit" as CheckupType,
     scheduled_date: "",
     member_id: "",
   });
@@ -101,8 +102,8 @@ export default function Checkups() {
       setFormErrors({});
       trackEvent("checkup_scheduled");
       toast.success("Checkup scheduled successfully!");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to schedule checkup.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to schedule checkup.");
     }
   };
 
@@ -179,7 +180,7 @@ export default function Checkups() {
                     <Label htmlFor="type">Type</Label>
                     <Select
                       value={formData.type}
-                      onValueChange={(value: any) => setFormData({ ...formData, type: value })}
+                      onValueChange={(value: CheckupType) => setFormData({ ...formData, type: value })}
                     >
                       <SelectTrigger id="type">
                         <SelectValue placeholder="Select type" />

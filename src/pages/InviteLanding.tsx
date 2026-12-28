@@ -44,9 +44,9 @@ const InviteLanding = () => {
           await joinFamily.mutateAsync(token || "");
           toast.success("Successfully joined the family!");
           navigate("/", { replace: true });
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error("Auto-join failed:", error);
-          toast.error(error.message || "Failed to join family automatically");
+          toast.error(error instanceof Error ? error.message : "Failed to join family automatically");
           hasAttemptedJoin.current = false; // Reset on failure so they can retry
         }
       };
@@ -67,8 +67,8 @@ const InviteLanding = () => {
       await joinFamily.mutateAsync(token || "");
       toast.success("Successfully joined the family!");
       navigate("/welcome", { replace: true });
-    } catch (error: any) {
-      toast.error(error.message || "Failed to join family");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to join family");
     }
   };
 
@@ -103,8 +103,7 @@ const InviteLanding = () => {
     );
   }
 
-  // Cast member to any to access the joined family_info
-  const memberData = member as any;
+  const memberData = member as { family_info?: { name?: string } | null };
   const familyName = memberData.family_info?.name || "their family";
 
   return (

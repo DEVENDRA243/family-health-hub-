@@ -112,7 +112,7 @@ export const useUpdateFamilyInfo = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, name, invite_code }: { id: string; name?: string; invite_code?: string }) => {
-      const updateData: any = {};
+      const updateData: { name?: string; invite_code?: string } = {};
       if (name !== undefined) updateData.name = name;
       if (invite_code !== undefined) updateData.invite_code = invite_code;
 
@@ -413,8 +413,9 @@ export const useUpdateDoseStatus = () => {
 
       // If status is missed, notify the family head
       if (status === 'missed' && family) {
-        const medicineName = (data as any).medicines?.name || 'Medicine';
-        const memberName = (data as any).medicines?.members?.name || 'A family member';
+        const joinedMed = (data as { medicines?: { name?: string; members?: { name?: string } | null } | null })?.medicines;
+        const medicineName = joinedMed?.name || 'Medicine';
+        const memberName = joinedMed?.members?.name || 'A family member';
 
         await supabase.from('notifications').insert({
           family_id: family.id,
@@ -508,7 +509,7 @@ export const useMedicineStats = () => {
         return {
           id: med.id,
           name: med.name,
-          memberName: (med.members as any)?.name || 'Unknown',
+          memberName: (med.members as { name?: string } | null)?.name || 'Unknown',
           adherence,
           total: evaluated > 0 ? evaluated : medDoses.length,
           taken,
@@ -585,8 +586,9 @@ export const useUpdateCheckupStatus = () => {
 
       // If status is missed, notify the family head
       if (status === 'missed' && family) {
-        const checkupTitle = (data as any).title || 'Checkup';
-        const memberName = (data as any).members?.name || 'A family member';
+        const checkupRecord = data as { title?: string; members?: { name?: string } | null };
+        const checkupTitle = checkupRecord.title || 'Checkup';
+        const memberName = checkupRecord.members?.name || 'A family member';
 
         await supabase.from('notifications').insert({
           family_id: family.id,
@@ -810,7 +812,7 @@ export const useJoinFamilyByToken = () => {
         .single();
 
       if (memberError) throw memberError;
-      const headId = (member.family_info as any)?.created_by;
+      const headId = (member.family_info as { created_by?: string } | null)?.created_by;
 
       // 2. Update the member status to connected
       const { data, error } = await supabase

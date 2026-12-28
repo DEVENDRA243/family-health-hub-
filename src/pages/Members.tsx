@@ -104,8 +104,8 @@ export default function Members() {
       setFormErrors({});
       trackEvent("member_added", { role: isInvited ? "invited" : "manual" });
       toast.success(isInvited ? "Member invited! Copy the link to share." : "Member added successfully!");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to add member.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to add member.");
     }
   };
 
