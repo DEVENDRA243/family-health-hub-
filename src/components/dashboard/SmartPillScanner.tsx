@@ -5,13 +5,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import { useMedicines } from "@/hooks/use-health-data";
 import { trackEvent } from "@/lib/analytics";
-import { callOpenRouter } from "@/lib/gemini";
+import { analyzeMediaWithFallback } from "@/lib/gemini";
 
 export function SmartPillScanner() {
   const { data: medicines } = useMedicines();
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [isOpen, setIsOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -54,33 +54,21 @@ export function SmartPillScanner() {
         });
       }
 
-      const body = {
-         max_tokens: 1024,
-         messages: [{
-           role: "user",
-           content: [
-             {
-               type: "image_url",
-               image_url: {
-                 url: `data:${file.type || 'image/jpeg'};base64,${base64data}`
-               }
-             },
-             {
-               type: "text",
-               text: "You are a professional pharmacist AI. Identify the medicine in this image.\n\n" +
-                     familyContext + "\n\n" +
-                     "Please provide your answer formatted in simple markdown using exactly these headings:\n" +
-                     "### Medicine Identity\n(tell me what it is and its generic name)\n\n" +
-                     "### Used For\n(simple terms)\n\n" +
-                     "### Family Tracker Status\n(Does it match anything in the family's schedule provided above? If yes, who is it for? If no, clearly say it doesn't match.)\n\n" +
-                     "### Side Effects & Warnings\n(brief, plain English caution)"
-             }
-           ]
-         }]
-      };
+      const prompt =
+        "You are a professional pharmacist AI. Identify the medicine in this image.\n\n" +
+        familyContext + "\n\n" +
+        "Please provide your answer formatted in simple markdown using exactly these headings:\n" +
+        "### Medicine Identity\n(tell me what it is and its generic name)\n\n" +
+        "### Used For\n(simple terms)\n\n" +
+        "### Family Tracker Status\n(Does it match anything in the family's schedule provided above? If yes, who is it for? If no, clearly say it doesn't match.)\n\n" +
+        "### Side Effects & Warnings\n(brief, plain English caution)";
 
-      const data = await callOpenRouter(body);
-      setResult(data.choices?.[0]?.message?.content || "Could not identify medicine.");
+      const answer = await analyzeMediaWithFallback({
+        fileBase64: base64data,
+        mimeType: file.type || "image/jpeg",
+        prompt,
+      });
+      setResult(answer || "Could not identify medicine.");
       trackEvent("pill_scanner_used", { success: true });
     } catch (err) {
       console.error("SmartPillScanner Error:", err);
@@ -104,36 +92,36 @@ export function SmartPillScanner() {
     return lines.map((line, idx) => {
       const trimmed = line.trim();
       if (!trimmed) return <div key={idx} className="h-2" />;
-      
+
       const renderText = (str: string) => {
-          const parts = str.split(/(\*\*.*?\*\*)/g);
-          return parts.map((p, i) => {
-             if (p.startsWith('**') && p.endsWith('**')) {
-                return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
-             }
-             return <span key={i}>{p}</span>;
-          });
+        const parts = str.split(/(\*\*.*?\*\*)/g);
+        return parts.map((p, i) => {
+          if (p.startsWith('**') && p.endsWith('**')) {
+            return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
+          }
+          return <span key={i}>{p}</span>;
+        });
       };
 
       if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
         return (
           <div key={idx} className="flex items-start gap-2 mb-2 ml-2">
-             <div className="flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/60"></div>
-             <span className="text-muted-foreground leading-relaxed flex-1">{renderText(trimmed.replace(/^[*-] /, ''))}</span>
+            <div className="flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/60"></div>
+            <span className="text-muted-foreground leading-relaxed flex-1">{renderText(trimmed.replace(/^[*-] /, ''))}</span>
           </div>
         );
       } else if (trimmed.startsWith('###')) {
-         let icon = "💊";
-         if (trimmed.includes("Identity")) icon = "🔍";
-         else if (trimmed.includes("Used For")) icon = "📋";
-         else if (trimmed.includes("Family")) icon = "👨‍👩‍👦";
-         else if (trimmed.includes("Effects")) icon = "⚠️";
+        let icon = "💊";
+        if (trimmed.includes("Identity")) icon = "🔍";
+        else if (trimmed.includes("Used For")) icon = "📋";
+        else if (trimmed.includes("Family")) icon = "👨‍👩‍👦";
+        else if (trimmed.includes("Effects")) icon = "⚠️";
 
-         return (
-           <h4 key={idx} className="font-bold text-foreground mt-5 mb-2 flex items-center gap-1.5 text-base border-b pb-1 border-border/50">
-             {icon} {trimmed.replace(/^###+ /, '')}
-           </h4>
-         );
+        return (
+          <h4 key={idx} className="font-bold text-foreground mt-5 mb-2 flex items-center gap-1.5 text-base border-b pb-1 border-border/50">
+            {icon} {trimmed.replace(/^###+ /, '')}
+          </h4>
+        );
       }
       return <p key={idx} className="mb-2 text-muted-foreground leading-relaxed">{renderText(trimmed)}</p>;
     });
@@ -164,18 +152,18 @@ export function SmartPillScanner() {
             Gallery
           </Button>
         </div>
-        <input 
-          type="file" 
-          accept="image/*" 
-          capture="environment" 
-          className="hidden" 
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
           ref={cameraInputRef}
           onChange={handleCapture}
         />
-        <input 
-          type="file" 
-          accept="image/*" 
-          className="hidden" 
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
           ref={galleryInputRef}
           onChange={handleCapture}
         />
@@ -192,27 +180,27 @@ export function SmartPillScanner() {
               AI-powered analysis of your medicine
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="flex-1 overflow-y-auto custom-scrollbar px-1 min-h-[300px]">
             {imagePreview && (
               <div className="mb-4 rounded-xl overflow-hidden border border-border relative bg-muted h-32 flex items-center justify-center">
-                 <img src={imagePreview} alt="Captured prescription pill or medicine for AI verification" className="w-full h-full object-cover opacity-60" />
-                 {isAnalyzing && (
-                    <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
-                       <Loader2 className="h-8 w-8 animate-spin text-primary mb-2 shadow-sm" />
-                       <span className="text-xs font-bold text-primary tracking-widest bg-background/80 px-2 py-0.5 rounded uppercase">Identifying...</span>
-                    </div>
-                 )}
+                <img src={imagePreview} alt="Captured prescription pill or medicine for AI verification" className="w-full h-full object-cover opacity-60" />
+                {isAnalyzing && (
+                  <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary mb-2 shadow-sm" />
+                    <span className="text-xs font-bold text-primary tracking-widest bg-background/80 px-2 py-0.5 rounded uppercase">Identifying...</span>
+                  </div>
+                )}
               </div>
             )}
-            
+
             {!isAnalyzing && result && (
               <div className="text-sm pb-4 animate-in fade-in duration-500">
                 {formatSummary(result)}
               </div>
             )}
           </div>
-          
+
           <div className="flex-shrink-0 mt-4 flex justify-end">
             <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isAnalyzing} className="font-bold">
               Close

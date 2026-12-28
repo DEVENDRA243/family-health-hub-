@@ -23,7 +23,7 @@ import {
 import { useReports, useMembers, useAddReport, useFamilyInfo, useDeleteReport } from "@/hooks/use-health-data";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/hooks/use-auth";
-import { analyzeMedicalReport, callOpenRouter } from "@/lib/gemini";
+import { analyzeMedicalReport } from "@/lib/gemini";
 import { Report } from "@/types/health";
 import { SkeletonReports } from "@/components/shared/SkeletonCard";
 import { format, parseISO } from "date-fns";
@@ -203,52 +203,7 @@ export default function Reports() {
         reader.readAsDataURL(blob);
       });
 
-      const getSummary = async (retryCount = 0): Promise<string> => {
-        const body = {
-          max_tokens: 1024,
-          messages: [{
-            role: "user",
-            content: [
-              {
-                type: "image_url",
-                image_url: {
-                  url: `data:${mimeType};base64,${base64data}`
-                }
-              },
-              {
-                type: "text",
-                text: "You are a medical assistant. Analyze this medical report and provide:\n" +
-                  "- Overall health status (1 line summary)\n" +
-                  "- Key findings (bullet points in simple language)\n" +
-                  "- Any abnormal values explained in plain English\n" +
-                  "- Recommended next steps for the patient\n" +
-                  "End with: This is AI-generated and not a substitute for medical advice."
-              }
-            ]
-          }]
-        };
-
-        try {
-          const data = await callOpenRouter(body);
-          return data.choices?.[0]?.message?.content || "No summary available.";
-        } catch (err: unknown) {
-          const error = err as Error;
-          if (error instanceof TypeError && retryCount < 1) {
-            return getSummary(retryCount + 1);
-          }
-          throw error;
-        }
-      };
-
-      let summaryText = "";
-      try {
-        summaryText = await analyzeMedicalReport(base64data, mimeType);
-      } catch (geminiError: unknown) {
-        console.warn("Gemini analysis encountered an issue, trying OpenRouter fallback:", geminiError);
-      }
-      if (!summaryText) {
-        summaryText = await getSummary();
-      }
+      const summaryText = (await analyzeMedicalReport(base64data, mimeType)) || "No summary available.";
       setSummaries(prev => ({ ...prev, [report.id]: summaryText }));
       setSelectedSummaryReport(report);
     } catch (err: unknown) {

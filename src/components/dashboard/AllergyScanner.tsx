@@ -6,13 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { useMembers } from "@/hooks/use-health-data";
 import { trackEvent } from "@/lib/analytics";
-import { callOpenRouter } from "@/lib/gemini";
+import { analyzeMediaWithFallback } from "@/lib/gemini";
 
 export function AllergyScanner() {
   const { data: members } = useMembers();
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [isOpen, setIsOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function AllergyScanner() {
           }
         });
         if (healthContext === "Here are the health conditions and allergies for everyone in the family:\n") {
-            healthContext = "There are no known health conditions or allergies in the family.";
+          healthContext = "There are no known health conditions or allergies in the family.";
         }
       } else {
         const member = members?.find(m => m.id === selectedMember);
@@ -71,33 +71,21 @@ export function AllergyScanner() {
         }
       }
 
-      const body = {
-         max_tokens: 1024,
-         messages: [{
-           role: "user",
-           content: [
-             {
-               type: "image_url",
-               image_url: {
-                 url: `data:${file.type || 'image/jpeg'};base64,${base64data}`
-               }
-             },
-             {
-               type: "text",
-               text: "You are a professional dietician and medical AI. Identify the food/meal in this image.\n\n" +
-                     healthContext + "\n\n" +
-                     "CRITICAL INSTRUCTION: Keep your answer EXTREMELY brief, clean, and to the point. No fluff, no introductory words. Use bullet points where applicable.\n\n" +
-                     "Please provide your answer formatted in simple markdown using EXACTLY these headings:\n" +
-                     "### Food Identification\n(1 short sentence max)\n\n" +
-                     "### Allergy & Health Warning\n(1 short sentence max. CLEARLY state SAFE or UNSAFE based on the provided conditions)\n\n" +
-                     "### Nutritional Highlights\n(2-3 short bullet points max)"
-             }
-           ]
-         }]
-      };
+      const prompt =
+        "You are a professional dietician and medical AI. Identify the food/meal in this image.\n\n" +
+        healthContext + "\n\n" +
+        "CRITICAL INSTRUCTION: Keep your answer EXTREMELY brief, clean, and to the point. No fluff, no introductory words. Use bullet points where applicable.\n\n" +
+        "Please provide your answer formatted in simple markdown using EXACTLY these headings:\n" +
+        "### Food Identification\n(1 short sentence max)\n\n" +
+        "### Allergy & Health Warning\n(1 short sentence max. CLEARLY state SAFE or UNSAFE based on the provided conditions)\n\n" +
+        "### Nutritional Highlights\n(2-3 short bullet points max)";
 
-      const data = await callOpenRouter(body);
-      setResult(data.choices?.[0]?.message?.content || "Could not identify the food.");
+      const answer = await analyzeMediaWithFallback({
+        fileBase64: base64data,
+        mimeType: file.type || "image/jpeg",
+        prompt,
+      });
+      setResult(answer || "Could not identify the food.");
       trackEvent("allergy_scanner_used", { success: true });
     } catch (err) {
       console.error("AllergyScanner Error:", err);
@@ -121,35 +109,35 @@ export function AllergyScanner() {
     return lines.map((line, idx) => {
       const trimmed = line.trim();
       if (!trimmed) return <div key={idx} className="h-2" />;
-      
+
       const renderText = (str: string) => {
-          const parts = str.split(/(\*\*.*?\*\*)/g);
-          return parts.map((p, i) => {
-             if (p.startsWith('**') && p.endsWith('**')) {
-                return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
-             }
-             return <span key={i}>{p}</span>;
-          });
+        const parts = str.split(/(\*\*.*?\*\*)/g);
+        return parts.map((p, i) => {
+          if (p.startsWith('**') && p.endsWith('**')) {
+            return <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>;
+          }
+          return <span key={i}>{p}</span>;
+        });
       };
 
       if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
         return (
           <div key={idx} className="flex items-start gap-2 mb-2 ml-2">
-             <div className="flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/60"></div>
-             <span className="text-muted-foreground leading-relaxed flex-1">{renderText(trimmed.replace(/^[*-] /, ''))}</span>
+            <div className="flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/60"></div>
+            <span className="text-muted-foreground leading-relaxed flex-1">{renderText(trimmed.replace(/^[*-] /, ''))}</span>
           </div>
         );
       } else if (trimmed.startsWith('###')) {
-         let icon = "🍽️";
-         if (trimmed.includes("Identification")) icon = "🔍";
-         else if (trimmed.includes("Warning") || trimmed.includes("Allergy")) icon = "⚠️";
-         else if (trimmed.includes("Nutritional")) icon = "📊";
+        let icon = "🍽️";
+        if (trimmed.includes("Identification")) icon = "🔍";
+        else if (trimmed.includes("Warning") || trimmed.includes("Allergy")) icon = "⚠️";
+        else if (trimmed.includes("Nutritional")) icon = "📊";
 
-         return (
-           <h4 key={idx} className="font-bold text-foreground mt-5 mb-2 flex items-center gap-1.5 text-base border-b pb-1 border-border/50">
-             {icon} {trimmed.replace(/^###+ /, '')}
-           </h4>
-         );
+        return (
+          <h4 key={idx} className="font-bold text-foreground mt-5 mb-2 flex items-center gap-1.5 text-base border-b pb-1 border-border/50">
+            {icon} {trimmed.replace(/^###+ /, '')}
+          </h4>
+        );
       }
       return <p key={idx} className="mb-2 text-muted-foreground leading-relaxed">{renderText(trimmed)}</p>;
     });
@@ -197,18 +185,18 @@ export function AllergyScanner() {
             Gallery
           </Button>
         </div>
-        <input 
-          type="file" 
-          accept="image/*" 
-          capture="environment" 
-          className="hidden" 
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
           ref={cameraInputRef}
           onChange={handleCapture}
         />
-        <input 
-          type="file" 
-          accept="image/*" 
-          className="hidden" 
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
           ref={galleryInputRef}
           onChange={handleCapture}
         />
@@ -225,27 +213,27 @@ export function AllergyScanner() {
               AI-powered safety check for your family
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="flex-1 overflow-y-auto custom-scrollbar px-1 min-h-[300px]">
             {imagePreview && (
               <div className="mb-4 rounded-xl overflow-hidden border border-border relative bg-muted h-32 flex items-center justify-center">
-                 <img src={imagePreview} alt="Captured food meal or ingredient packaging for allergen cross-checking" className="w-full h-full object-cover opacity-60" />
-                 {isAnalyzing && (
-                    <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
-                       <Loader2 className="h-8 w-8 animate-spin text-orange-500 mb-2 shadow-sm" />
-                       <span className="text-xs font-bold text-orange-600 tracking-widest bg-background/80 px-2 py-0.5 rounded uppercase">Analyzing...</span>
-                    </div>
-                 )}
+                <img src={imagePreview} alt="Captured food meal or ingredient packaging for allergen cross-checking" className="w-full h-full object-cover opacity-60" />
+                {isAnalyzing && (
+                  <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-orange-500 mb-2 shadow-sm" />
+                    <span className="text-xs font-bold text-orange-600 tracking-widest bg-background/80 px-2 py-0.5 rounded uppercase">Analyzing...</span>
+                  </div>
+                )}
               </div>
             )}
-            
+
             {!isAnalyzing && result && (
               <div className="text-sm pb-4 animate-in fade-in duration-500">
                 {formatSummary(result)}
               </div>
             )}
           </div>
-          
+
           <div className="flex-shrink-0 mt-4 flex justify-end">
             <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isAnalyzing} className="font-bold">
               Close

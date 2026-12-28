@@ -48,6 +48,66 @@ export async function callOpenRouter(body: Record<string, unknown>) {
   }
 }
 
+async function callGeminiProxy(payload: { fileBase64?: string; mimeType?: string; prompt: string }) {
+  const res = await fetch("/api/gemini", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `Gemini proxy error (${res.status})`);
+  }
+  const text = (data?.text as string) || "";
+  if (!text.trim()) {
+    throw new Error("Gemini returned an empty response.");
+  }
+  return text;
+}
+
+/**
+ * Runs multimodal (image/PDF + prompt) analysis via Gemini first, falling back to OpenRouter automatically.
+ */
+export async function analyzeMediaWithFallback({
+  fileBase64,
+  mimeType,
+  prompt,
+  maxTokens = 1024,
+}: {
+  fileBase64: string;
+  mimeType: string;
+  prompt: string;
+  maxTokens?: number;
+}) {
+  try {
+    return await callGeminiProxy({ fileBase64, mimeType, prompt });
+  } catch (geminiError) {
+    console.warn("Gemini failed or not configured, falling back to OpenRouter:", geminiError);
+    const data = await callOpenRouter({
+      max_tokens: maxTokens,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:${mimeType};base64,${fileBase64}`,
+              },
+            },
+            {
+              type: "text",
+              text: prompt,
+            },
+          ],
+        },
+      ],
+    });
+    return (data.choices?.[0]?.message?.content as string) || "";
+  }
+}
+
 export async function analyzeMedicalReport(fileBase64: string, mimeType: string) {
   const prompt = `You are a medical assistant. Analyze this medical report and provide:
    - Overall health status (1 line)
@@ -56,17 +116,7 @@ export async function analyzeMedicalReport(fileBase64: string, mimeType: string)
    - Recommended next steps
    Add a disclaimer: This is AI-generated, not medical advice.`;
 
-  const res = await fetch("/api/gemini", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileBase64, mimeType, prompt }),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `Gemini proxy error (${res.status})`);
-  }
-  return (data?.text as string) || "";
+  return analyzeMediaWithFallback({ fileBase64, mimeType, prompt });
 }
 
 /**
@@ -79,20 +129,19 @@ export async function processVoiceCommand(transcript: string, snapshot: unknown)
     Answer concisely in 1-2 sentences. Use the data provided.`;
 
   try {
-    const res = await fetch("/api/gemini", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
-    });
-    if (!res.ok) {
+    return await callGeminiProxy({ prompt });
+  } catch {
+    try {
+      const data = await callOpenRouter({
+        max_tokens: 256,
+        messages: [{ role: "user", content: prompt }],
+      });
+      const text = ((data.choices?.[0]?.message?.content as string) || "").trim();
+      return text || "I understood that, but couldn't generate a response.";
+    } catch (error) {
+      console.error("AI Voice Error:", error);
       return "I'm having trouble processing that right now.";
     }
-    const data = await res.json();
-    const text = (data?.text || "").trim();
-    return text || "I understood that, but couldn't generate a response.";
-  } catch (error) {
-    console.error("Gemini Voice Error:", error);
-    return "I'm having trouble processing that right now.";
   }
 }
 
